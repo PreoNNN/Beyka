@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emlak Şablon & AI Kayıt Asistanı (0.6)</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c687a;
+      --line: #dce3ec;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    button:hover { background: #f8fafc; border-color: #cbd5e1; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: #1e40af; }
+    button.success {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
+    }
+    button.success:hover { background: #166534; }
+    button.voice-active {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+    }
+    .layout {
+      max-width: 1440px;
+      margin: 18px auto;
+      padding: 0 18px 40px;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      resize: vertical;
+    }
+    .status-box {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      background: var(--accent-soft);
+      color: #1e3a8a;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    input[type="text"], input[type="number"], input[type="datetime-local"], select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+    }
+    input[readonly] {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+    .check-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .x-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      user-select: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .x-box.checked {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .x-mark {
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid #64748b;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      background: #fff;
+    }
+    .x-box.checked .x-mark {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+    .toggle-btn {
+      width: 100%;
+      text-align: center;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+    .toggle-evet {
+      background: var(--ok-soft);
+      border-color: #86efac;
+      color: var(--ok);
+    }
+    .toggle-hayir {
+      background: var(--danger-soft);
+      border-color: #fca5a5;
+      color: var(--danger);
+    }
+    .toggle-bos {
+      background: #f8fafc;
+      border-color: var(--line);
+      color: var(--muted);
+    }
+    .pair-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 820px) {
+      .pair-row { grid-template-columns: 1fr; }
+    }
+    .slot-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fafbfd;
+      display: grid;
+      grid-template-columns: 1.3fr 0.8fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .m2-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .m2-wrap span {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .mini-del {
+      padding: 4px 7px;
+      font-size: 11px;
+      color: var(--danger);
+    }
+    .total-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--ok-soft);
+      border: 1px solid #bbf7d0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--ok);
+    }
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .saved-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12.5px;
+      transition: 0.15s ease;
+    }
+    .saved-item.editing-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .edit-banner {
+      display: none;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--warn-soft);
+      border: 1px solid #fde68a;
+      color: var(--warn);
+      font-size: 12.5px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .edit-banner.show {
+      display: flex;
+    }
+    .btn-edit {
+      border-color: #93c5fd;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .btn-edit:hover {
+      background: #dbeafe;
+    }
+
+    /* Hatırlatıcı Stilleri (Outlook Tarzı İsimli Hatırlatıcılar) */
+    .reminder-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fafbfd;
+    }
+    .reminder-row-2 {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .quick-snooze-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .quick-chip {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .reminder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .reminder-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12.5px;
+      background: #fff;
+    }
+    .reminder-item.due {
+      border-color: #fca5a5;
+      background: var(--danger-soft);
+    }
+    .reminder-item.done {
+      opacity: 0.65;
+      background: #f8fafc;
+    }
+    .reminder-title {
+      font-weight: 700;
+      color: var(--text);
+    }
+    .reminder-item.done .reminder-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .reminder-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .reminder-actions {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .badge-due {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #fff;
+      margin-left: 6px;
+    }
+    .badge-ok {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid #bbf7d0;
+      margin-left: 6px;
+    }
+    .outlook-toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 380px;
+      width: calc(100% - 36px);
+    }
+    .outlook-toast {
+      background: #ffffff;
+      border: 1.5px solid #1d4ed8;
+      border-left: 5px solid #dc2626;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
+    }
+    .outlook-toast-head {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #dc2626;
+      margin-bottom: 4px;
+    }
+    .outlook-toast-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .outlook-toast-time {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .outlook-toast-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Emlak Sabit Şablon &amp; AI Kayıt Asistanı (0.6)</h1>
+      <p>Sahibinden.com kopyala-yapıştır + sesli/yazılı dikte ayrıştırıcı • İsimli Hatırlatıcı • Google E-Tablolar Bulut Köprüsü • Tek tıkla Excel (.xlsx) çıktısı</p>
+    </div>
+    <div class="actions">
+      <button type="button" onclick="fillDemoText()">Örnek Sahibinden Metni</button>
+      <button type="button" onclick="clearAllFields()">Temizle</button>
+      <button type="button" class="primary" onclick="parseNoteToTemplate()">Metni Şablona Yerleştir</button>
+      <button type="button" class="success" onclick="exportToExcel()">Excel Çıktısı Al (.xlsx)</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <div class="card-title">
+          <span>1. Sahibinden Metni / Ev Notu</span>
+          <button type="button" id="voiceBtn" onclick="toggleVoice()">Mikrofon Başlat</button>
+        </div>
+        <textarea id="rawNote" placeholder="Sahibinden.com ilan detayını buraya kopyala-yapıştır yapabilir veya sesle dikte edebilirsin..."></textarea>
+        <div id="editBanner" class="edit-banner" style="margin-top:10px;">
+          <span id="editBannerText">Düzenleme Modu</span>
+          <button type="button" style="padding:4px 8px; font-size:11.5px;" onclick="cancelEditMode()">Vazgeç</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+          <button type="button" class="primary" style="flex:1;" onclick="parseNoteToTemplate()">Şablona Yazdır</button>
+          <button type="button" id="saveLeftBtn" onclick="saveCurrentPortfolio()">Listeye Kaydet</button>
+        </div>
+        <div id="statusBox" class="status-box">Hazır. Sahibinden.com ilan bilgilerini kopyalayıp yapıştırabilir ve "Şablona Yazdır" diyebilirsin.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Hatırlatıcılar (Outlook Tarzı)</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span id="reminderSummary" style="font-size:12px; color:var(--muted);">0 aktif</span>
+            <button type="button" id="notifPermBtn" style="padding:4px 8px; font-size:11.5px;" onclick="requestNotificationPermission()">Bildirim İzni</button>
+          </div>
+        </div>
+
+        <div class="reminder-form">
+          <div class="field">
+            <label for="rem-title">Hatırlatıcı Adı</label>
+            <input type="text" id="rem-title" placeholder="Örn: Kartal mal sahibini ara / Ekspertiz randevusu" />
+          </div>
+          <div class="reminder-row-2">
+            <div class="field">
+              <label for="rem-datetime">Tarih ve Saat</label>
+              <input type="datetime-local" id="rem-datetime" />
+            </div>
+            <button type="button" class="primary" style="margin-top:18px;" onclick="addReminder()">Hatırlatıcı Ekle</button>
+          </div>
+          <div class="quick-snooze-row">
+            <span style="font-size:11px; color:var(--muted); align-self:center;">Hızlı Saat:</span>
+            <button type="button" class="quick-chip" onclick="setQuickReminderOffset(15)">+15 dk</button>
+            <button type="button" class="quick-chip" onclick="setQuickReminderOffset(60)">+1 saat</button>
+            <button type="button" class="quick-chip" onclick="setQuickReminderTomorrowMorning()">Yarın 09:30</button>
+            <button type="button" class="quick-chip" onclick="fillReminderFromActivePortfolio()" title="Açık İlan No veya Mal Sahibi bilgisini hatırlatıcı adına taşır">İlandan Ad Al</button>
+          </div>
+        </div>
+
+        <div id="reminderList" class="reminder-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Kaydedilen Evler</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span id="savedCount" style="font-size:12px; color:var(--muted);">0 kayıt</span>
+            <button type="button" style="padding:4px 8px; font-size:11.5px;" onclick="downloadJsonBackup()">JSON İndir</button>
+            <button type="button" style="padding:4px 8px; font-size:11.5px;" onclick="document.getElementById('jsonBackupInput').click()">JSON Yükle</button>
+            <input type="file" id="jsonBackupInput" accept=".json,application/json" style="display:none;" onchange="importJsonBackup(event)" />
+          </div>
+        </div>
+        <div id="savedList" class="saved-list"></div>
+
+        <div id="cloudSyncBox" style="margin-top:10px; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fafbfd;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+            <span style="font-size:12px; font-weight:700;">Bulut Köprüsü (Google E-Tablolar / Apps Script)</span>
+            <span id="cloudSyncBadge" style="font-size:11px; color:var(--muted);">Bağlı değil</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="text" id="cloudWebAppUrl" placeholder="Apps Script Web Uygulaması URL'si (https://script.google.com/macros/s/.../exec)" style="flex:1; min-width:200px;" onchange="saveCloudUrl()" />
+            <button type="button" style="padding:6px 10px; font-size:11.5px;" onclick="pullFromCloud()">Buluttan Çek</button>
+            <button type="button" class="primary" style="padding:6px 10px; font-size:11.5px;" onclick="pushToCloud()">Buluta Gönder</button>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:6px; margin-top:7px; font-size:11.5px; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="cloudAutoSync" onchange="saveCloudAutoSync()" />
+            <span>Kayıt/hatırlatıcı değişince bulutla otomatik eşitle &amp; açılışta çek</span>
+          </label>
+          <div id="cloudSyncStatus" style="margin-top:6px; font-size:11.5px; color:var(--muted);">URL girip "Buluta Gönder" veya "Buluttan Çek" ile telefon ve PC'yi eşitleyebilirsin.</div>
+        </div>
+
+        <div id="autoBackupStatus" style="margin-top:8px; font-size:11.5px; color:var(--muted);">Otomatik dosya yedeği: Kapalı (PC/format koruması için aşağıdan veya her kayıtta JSON dosyası seçebilirsin)</div>
+        <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="autoBackupBtn" style="padding:4px 8px; font-size:11.5px;" onclick="toggleAutoBackupFile()">Canlı JSON Dosyasına Bağla</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-title">2. Üst İlan &amp; İletişim Bilgileri</div>
+        <div class="grid-4">
+          <div class="field">
+            <label>İlan No</label>
+            <input type="text" id="f-ilanNo" placeholder="Örn: 1355225302" />
+          </div>
+          <div class="field">
+            <label>İlan Adı</label>
+            <input type="text" id="f-ilanAdi" placeholder="(Varsa ilan başlığı)" />
+          </div>
+          <div class="field">
+            <label>İlan Tarihi</label>
+            <input type="text" id="f-tarih" />
+          </div>
+          <div class="field">
+            <label>Emlak Tipi</label>
+            <input type="text" id="f-emlakTipi" placeholder="Örn: Satılık Daire" />
+          </div>
+
+          <div class="field">
+            <label>Oda Sayısı</label>
+            <input type="text" id="f-odaSayisi" placeholder="Örn: 2+1" />
+          </div>
+          <div class="field">
+            <label>m² (Brüt)</label>
+            <input type="number" step="0.01" id="f-brutM2" placeholder="Örn: 95" />
+          </div>
+          <div class="field">
+            <label>m² (Net - Otomatik Toplam)</label>
+            <input type="number" step="0.01" id="f-netM2" readonly />
+          </div>
+          <div class="field">
+            <label>Fiyat / Bedel</label>
+            <input type="text" id="f-fiyat" placeholder="Örn: 7.750.000 TL" />
+          </div>
+
+          <div class="field">
+            <label>Mal Sahibi</label>
+            <input type="text" id="f-malSahibi" placeholder="Örn: Ramazan A." />
+          </div>
+          <div class="field">
+            <label>Telefon No</label>
+            <input type="text" id="f-telefon" placeholder="Örn: 0 (544) 593 54 54" />
+          </div>
+          <div class="field" style="grid-column: span 2;">
+            <label>Adres (İl, İlçe, Semt, Mahalle, Sokak/No)</label>
+            <input type="text" id="f-adres" placeholder="Örn: İstanbul / Kartal / Petroliş Mh." />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">3. Ev Özellikleri, Seçmeli Alanlar &amp; [ X ] Kutuları</div>
+        <div class="grid-4">
+          <div class="field">
+            <label>Bina Yaşı</label>
+            <input type="text" id="f-binaYasi" placeholder="Örn: 11-15 arası" />
+          </div>
+          <div class="field">
+            <label>Bina Kat Sayısı</label>
+            <input type="text" id="f-katSayisi" placeholder="Örn: 5" />
+          </div>
+          <div class="field">
+            <label>Bulunduğu Kat</label>
+            <input type="text" id="f-bulunduguKat" placeholder="Örn: 3" />
+          </div>
+          <div class="field">
+            <label>Isıtma</label>
+            <input type="text" id="f-isitma" placeholder="Örn: Kombi (Doğalgaz)" />
+          </div>
+
+          <div class="field">
+            <label>Banyo Sayısı</label>
+            <input type="text" id="f-banyoSayisi" placeholder="Örn: 1" />
+          </div>
+          <div class="field">
+            <label>Mutfak Tipi</label>
+            <input type="text" id="f-mutfakTipi" placeholder="Örn: Kapalı" />
+          </div>
+          <div class="field">
+            <label>Site Adı</label>
+            <input type="text" id="f-siteAdi" placeholder="Varsa site adı" />
+          </div>
+          <div class="field">
+            <label>Aidat (TL)</label>
+            <input type="text" id="f-aidat" placeholder="Örn: 750 TL" />
+          </div>
+
+          <div class="field">
+            <label>Tapu Durumu</label>
+            <select id="f-tapuDurumu">
+              <option value="">Seçilmedi</option>
+              <option value="Kat Mülkiyetli">Kat Mülkiyetli</option>
+              <option value="Kat İrtifaklı">Kat İrtifaklı</option>
+              <option value="Hisseli Tapu">Hisseli Tapu</option>
+              <option value="Müstakil Tapulu">Müstakil Tapulu</option>
+              <option value="Arsa Tapulu">Arsa Tapulu</option>
+              <option value="Kooperatif Hisseli Tapu">Kooperatif Hisseli Tapu</option>
+              <option value="İntifa Hakkı Tesisli">İntifa Hakkı Tesisli</option>
+              <option value="Yurtdışı Tapulu">Yurtdışı Tapulu</option>
+              <option value="Tapu Kaydı Yok">Tapu Kaydı Yok</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Asansör (Tıkla Seç: Var / Yok)</label>
+            <button type="button" id="btn-asansor" class="toggle-btn toggle-bos" onclick="cycleElevator()">Seçilmedi (Tıkla)</button>
+          </div>
+          <div class="field">
+            <label>Eşyalı (Tıkla Seç)</label>
+            <button type="button" id="btn-esyali" class="toggle-btn toggle-bos" onclick="cycleYesNo('esyali')">Seçilmedi (Tıkla)</button>
+          </div>
+          <div class="field">
+            <label>Site İçerisinde (Tıkla Seç)</label>
+            <button type="button" id="btn-site" class="toggle-btn toggle-bos" onclick="cycleYesNo('site')">Seçilmedi (Tıkla)</button>
+          </div>
+          <div class="field">
+            <label>Otopark (Tıkla Seç)</label>
+            <button type="button" id="btn-otopark" class="toggle-btn toggle-bos" onclick="cycleParking()">Seçilmedi (Tıkla)</button>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:4px;">Mülk Tipi [ X ] Kutuları (Tıklayınca X koyar/kaldırır)</div>
+          <div id="xBoxesContainer" class="check-strip"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>4. Oda &amp; Alan m² Şablonu (Tüm m² Değerleri Net m²'ye Toplanır)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" onclick="addCustomSlot('Oda')">+ Oda Ekle</button>
+            <button type="button" onclick="addCustomSlot('Mutfak')">+ Mutfak Ekle</button>
+            <button type="button" onclick="addCustomSlot('Alan')">+ Alan Ekle</button>
+          </div>
+        </div>
+
+        <div id="roomsContainer"></div>
+
+        <div class="total-banner">
+          <span>Hesaplanan Toplam Net m² (Tüm Oda / Balkon / Teras / Alanların Toplamı)</span>
+          <span id="totalNetDisplay">0 m²</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">5. Görüşme Notu</div>
+        <div class="field">
+          <label>Mal Sahibi / Müşteri Görüşme Notları</label>
+          <textarea id="f-gorusmeNotu" style="min-height:110px;" placeholder="Görüşme detayları, pazarlık payı, randevu durumu vb. notları buraya yazabilirsin..."></textarea>
+        </div>
+
+        <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="saveBottomBtn" onclick="saveCurrentPortfolio()">Bu Evi Kaydet</button>
+          <button type="button" class="success" onclick="exportToExcel()">Excel Çıktısı Al (.xlsx)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="outlookToastStack" class="outlook-toast-stack" aria-live="polite"></div>
+
+  <script>
+    const X_OPTIONS = [
+      { id: 'daire', label: 'Daire' },
+      { id: 'rezidans', label: 'Rezidans' },
+      { id: 'mustakilEv', label: 'Müstakil Ev' },
+      { id: 'villa', label: 'Villa' },
+      { id: 'ciftlikEvi', label: 'Çiftlik Evi' },
+      { id: 'koskKonak', label: 'Köşk & Konak' },
+      { id: 'yali', label: 'Yalı' },
+      { id: 'yazlik', label: 'Yazlık' },
+      { id: 'kooperatif', label: 'Kooperatif' }
+    ];
+
+    const BASE_SLOTS = [
+      { key: 'salon', label: 'Salon / O.odası', m2: '' },
+      { key: 'balkon', label: 'Balkon', m2: '' },
+      { key: 'mutfak', label: 'Mutfak', m2: '' },
+      { key: 'teras', label: 'Teras', m2: '' },
+      { key: 'yatakOdasi', label: 'Yatak odası', m2: '' },
+      { key: 'ebeveynBanyosu', label: 'Ebeveyn banyosu', m2: '' },
+      { key: 'banyo', label: 'Banyo', m2: '' },
+      { key: 'kiler', label: 'Kiler / Depo', m2: '' },
+      { key: 'alafranga', label: 'Alafranga', m2: '' },
+      { key: 'giyinmeOdasi', label: 'Giyinme odası', m2: '' },
+      { key: 'oda1', label: 'Oda', m2: '' },
+      { key: 'oda2', label: 'Oda 2', m2: '' },
+      { key: 'araHol', label: 'Ara hall', m2: '' },
+      { key: 'antre', label: 'Antre / Hol', m2: '' }
+    ];
+
+    const PARKING_CYCLE = ['', 'Açık Otopark', 'Kapalı Otopark', 'Yok'];
+    const STORAGE_KEY = 'emlak_tek_ev_kayitlari_v1';
+    const REMINDERS_KEY = 'emlak_hatirlaticilar_v85';
+    const CLOUD_URL_KEY = 'emlak_cloud_webapp_url_06';
+    const CLOUD_AUTO_KEY = 'emlak_cloud_autosync_06';
+
+    let xStates = {};
+    let toggleStates = { asansor: '', esyali: '', site: '', otopark: '' };
+    let roomSlots = [];
+    let savedList = [];
+    let editingIndex = null;
+    let reminders = [];
+    let dismissedToastIds = new Set();
+    let isPullingCloud = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      resetSlots();
+      setToday();
+      initDefaultReminderDatetime();
+      initCloudSyncUI();
+      renderXBoxes();
+      renderToggleButtons();
+      renderSlots();
+      loadSaved();
+      loadReminders();
+      updateNotificationButtonLabel();
+      recalcTotalM2();
+      startReminderWatcher();
+      if (localStorage.getItem(CLOUD_AUTO_KEY) === '1' && getCloudUrl()) {
+        pullFromCloud(true);
+      }
+    });
+
+    function resetSlots() {
+      roomSlots = BASE_SLOTS.map(s => ({ ...s, m2: '' }));
+      xStates = {
+        daire: true,
+        rezidans: false,
+        mustakilEv: false,
+        villa: false,
+        ciftlikEvi: false,
+        koskKonak: false,
+        yali: false,
+        yazlik: false,
+        kooperatif: false
+      };
+      toggleStates = { asansor: '', esyali: '', site: '', otopark: '' };
+    }
+
+    function setToday() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      document.getElementById('f-tarih').value = `${dd}.${mm}.${yyyy}`;
+    }
+
+    function toDatetimeLocalValue(dateObj) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+    }
+
+    function initDefaultReminderDatetime() {
+      const dtInput = document.getElementById('rem-datetime');
+      if (!dtInput) return;
+      const next = new Date(Date.now() + 60 * 60 * 1000);
+      dtInput.value = toDatetimeLocalValue(next);
+    }
+
+    function setQuickReminderOffset(minutes) {
+      const dtInput = document.getElementById('rem-datetime');
+      if (!dtInput) return;
+      dtInput.value = toDatetimeLocalValue(new Date(Date.now() + minutes * 60000));
+    }
+
+    function setQuickReminderTomorrowMorning() {
+      const dtInput = document.getElementById('rem-datetime');
+      if (!dtInput) return;
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      d.setHours(9, 30, 0, 0);
+      dtInput.value = toDatetimeLocalValue(d);
+    }
+
+    function fillReminderFromActivePortfolio() {
+      const titleInput = document.getElementById('rem-title');
+      if (!titleInput) return;
+      const ilanNo = document.getElementById('f-ilanNo').value.trim();
+      const malSahibi = document.getElementById('f-malSahibi').value.trim();
+      const adres = document.getElementById('f-adres').value.trim();
+      const parts = [];
+      if (ilanNo) parts.push(`#${ilanNo}`);
+      if (malSahibi) parts.push(malSahibi);
+      if (!parts.length && adres) parts.push(adres);
+      if (!parts.length) {
+        setStatus('Hatırlatıcı adına taşınacak İlan No veya Mal Sahibi bilgisi bulunamadı.');
+        return;
+      }
+      titleInput.value = `${parts.join(' - ')} görüşmesi`;
+      titleInput.focus();
+    }
+
+    function loadReminders() {
+      try {
+        reminders = JSON.parse(localStorage.getItem(REMINDERS_KEY) || '[]');
+        if (!Array.isArray(reminders)) reminders = [];
+      } catch {
+        reminders = [];
+      }
+      renderReminders();
+      checkDueReminders();
+    }
+
+    function saveRemindersToStorage() {
+      localStorage.setItem(REMINDERS_KEY, JSON.stringify(reminders));
+      syncAutoBackupFile(' (hatırlatıcılar canlı JSON yedeğine yazıldı)');
+      autoSyncCloudIfEnabled();
+    }
+
+    function addReminder() {
+      const titleEl = document.getElementById('rem-title');
+      const dtEl = document.getElementById('rem-datetime');
+      const title = (titleEl.value || '').trim();
+      const dtVal = (dtEl.value || '').trim();
+      if (!title) {
+        setStatus('Lütfen hatırlatıcıya bir isim ver (örneğin: "Mal sahibini ara").');
+        titleEl.focus();
+        return;
+      }
+      const dueMs = dtVal ? new Date(dtVal).getTime() : Date.now() + 3600000;
+      if (isNaN(dueMs)) {
+        setStatus('Geçerli bir hatırlatıcı tarih ve saati seç.');
+        return;
+      }
+      const newRem = {
+        id: 'rem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        dueAt: new Date(dueMs).toISOString(),
+        done: false
+      };
+      reminders.unshift(newRem);
+      dismissedToastIds.delete(newRem.id);
+      saveRemindersToStorage();
+      titleEl.value = '';
+      renderReminders();
+      checkDueReminders();
+      setStatus(`"${title}" hatırlatıcısı eklendi.`);
+    }
+
+    function toggleReminderDone(id) {
+      const item = reminders.find(r => r.id === id);
+      if (!item) return;
+      item.done = !item.done;
+      if (item.done) dismissedToastIds.add(id);
+      saveRemindersToStorage();
+      renderReminders();
+      renderToastStack();
+    }
+
+    function snoozeReminder(id, minutes) {
+      const item = reminders.find(r => r.id === id);
+      if (!item) return;
+      item.done = false;
+      item.dueAt = new Date(Date.now() + minutes * 60000).toISOString();
+      dismissedToastIds.add(id);
+      saveRemindersToStorage();
+      renderReminders();
+      renderToastStack();
+      setStatus(`"${item.title}" hatırlatıcısı ${minutes} dakika ertelendi.`);
+    }
+
+    function deleteReminder(id) {
+      reminders = reminders.filter(r => r.id !== id);
+      dismissedToastIds.delete(id);
+      saveRemindersToStorage();
+      renderReminders();
+      renderToastStack();
+    }
+
+    function formatReminderTime(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleString('tr-TR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function renderReminders() {
+      const listEl = document.getElementById('reminderList');
+      const sumEl = document.getElementById('reminderSummary');
+      if (!listEl || !sumEl) return;
+
+      const now = Date.now();
+      const sorted = [...reminders].sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        return new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime();
+      });
+
+      const activeCount = reminders.filter(r => !r.done).length;
+      const dueCount = reminders.filter(r => !r.done && new Date(r.dueAt).getTime() <= now).length;
+      sumEl.textContent = dueCount > 0 ? `${dueCount} zamanı geldi / ${activeCount} aktif` : `${activeCount} aktif`;
+
+      listEl.innerHTML = '';
+      if (!sorted.length) {
+        listEl.innerHTML = '<div style="color:var(--muted); font-size:12px;">Henüz isimli hatırlatıcı eklenmedi.</div>';
+        return;
+      }
+
+      sorted.forEach(item => {
+        const dueMs = new Date(item.dueAt).getTime();
+        const isDue = !item.done && dueMs <= now;
+        const div = document.createElement('div');
+        div.className = 'reminder-item' + (item.done ? ' done' : isDue ? ' due' : '');
+
+        const badge = item.done
+          ? '<span class="badge-ok">Tamamlandı</span>'
+          : isDue
+            ? '<span class="badge-due">Zamanı Geldi</span>'
+            : '';
+
+        div.innerHTML = `
+          <div>
+            <div class="reminder-title">${escapeHtml(item.title)}${badge}</div>
+            <div class="reminder-meta">${escapeHtml(formatReminderTime(item.dueAt))}</div>
+          </div>
+          <div class="reminder-actions">
+            ${!item.done ? `<button type="button" style="padding:3px 7px; font-size:11px;" onclick="snoozeReminder('${item.id}', 10)">+10dk</button>` : ''}
+            <button type="button" class="btn-edit" style="padding:3px 7px; font-size:11px;" onclick="toggleReminderDone('${item.id}')">${item.done ? 'Geri Al' : 'Tamam'}</button>
+            <button type="button" class="mini-del" style="padding:3px 7px; font-size:11px;" onclick="deleteReminder('${item.id}')">Sil</button>
+          </div>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    function checkDueReminders() {
+      const now = Date.now();
+      let changed = false;
+      reminders.forEach(item => {
+        if (!item.done && new Date(item.dueAt).getTime() <= now) {
+          if (!item._notified) {
+            item._notified = true;
+            changed = true;
+            triggerSystemNotification(item);
+          }
+        } else if (item._notified && new Date(item.dueAt).getTime() > now) {
+          item._notified = false;
+          changed = true;
+        }
+      });
+      if (changed) {
+        localStorage.setItem(REMINDERS_KEY, JSON.stringify(reminders));
+      }
+      renderReminders();
+      renderToastStack();
+    }
+
+    function renderToastStack() {
+      const stack = document.getElementById('outlookToastStack');
+      if (!stack) return;
+      const now = Date.now();
+      const dueItems = reminders.filter(r => !r.done && new Date(r.dueAt).getTime() <= now && !dismissedToastIds.has(r.id));
+      stack.innerHTML = '';
+      dueItems.slice(0, 3).forEach(item => {
+        const box = document.createElement('div');
+        box.className = 'outlook-toast';
+        box.innerHTML = `
+          <div class="outlook-toast-head">Hatırlatıcı Uyarısı</div>
+          <div class="outlook-toast-title">${escapeHtml(item.title)}</div>
+          <div class="outlook-toast-time">${escapeHtml(formatReminderTime(item.dueAt))}</div>
+          <div class="outlook-toast-btns">
+            <button type="button" style="padding:5px 9px; font-size:11.5px;" onclick="snoozeReminder('${item.id}', 5)">5 dk Ertele</button>
+            <button type="button" style="padding:5px 9px; font-size:11.5px;" onclick="snoozeReminder('${item.id}', 15)">15 dk Ertele</button>
+            <button type="button" class="success" style="padding:5px 9px; font-size:11.5px;" onclick="toggleReminderDone('${item.id}')">Tamamlandı</button>
+            <button type="button" style="padding:5px 9px; font-size:11.5px;" onclick="dismissToast('${item.id}')">Kapat</button>
+          </div>
+        `;
+        stack.appendChild(box);
+      });
+    }
+
+    function dismissToast(id) {
+      dismissedToastIds.add(id);
+      renderToastStack();
+    }
+
+    function startReminderWatcher() {
+      setInterval(() => {
+        checkDueReminders();
+      }, 15000);
+    }
+
+    function updateNotificationButtonLabel() {
+      const btn = document.getElementById('notifPermBtn');
+      if (!btn) return;
+      if (!('Notification' in window)) {
+        btn.textContent = 'Bildirim Yok';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        btn.textContent = 'Bildirim Açık';
+      } else if (Notification.permission === 'denied') {
+        btn.textContent = 'Bildirim Engelli';
+      } else {
+        btn.textContent = 'Bildirim İzni';
+      }
+    }
+
+    async function requestNotificationPermission() {
+      if (!('Notification' in window)) {
+        setStatus('Tarayıcı masaüstü bildirimlerini desteklemiyor; ekran içi hatırlatıcı penceresi aktif.');
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        updateNotificationButtonLabel();
+        setStatus(perm === 'granted' ? 'Masaüstü hatırlatıcı bildirimleri etkinleştirildi.' : 'Masaüstü bildirimi izni verilmedi; sayfa içi hatırlatıcılar çalışmaya devam eder.');
+      } catch {
+        updateNotificationButtonLabel();
+      }
+    }
+
+    function triggerSystemNotification(item) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        new Notification('Emlak Asistanı Hatırlatıcı', {
+          body: `${item.title} (${formatReminderTime(item.dueAt)})`
+        });
+      } catch {
+        // Sessiz geç
+      }
+    }
+
+    function renderXBoxes() {
+      const wrap = document.getElementById('xBoxesContainer');
+      wrap.innerHTML = '';
+      X_OPTIONS.forEach(opt => {
+        const checked = !!xStates[opt.id];
+        const div = document.createElement('div');
+        div.className = 'x-box' + (checked ? ' checked' : '');
+        div.innerHTML = `<span class="x-mark">${checked ? 'X' : ''}</span><span>${opt.label}</span>`;
+        div.onclick = () => {
+          xStates[opt.id] = !xStates[opt.id];
+          renderXBoxes();
+        };
+        wrap.appendChild(div);
+      });
+    }
+
+    function renderToggleButtons() {
+      ['esyali', 'site'].forEach(key => {
+        const btn = document.getElementById('btn-' + key);
+        if (!btn) return;
+        const val = toggleStates[key];
+        btn.className = 'toggle-btn ' + (val === 'Evet' ? 'toggle-evet' : val === 'Hayır' ? 'toggle-hayir' : 'toggle-bos');
+        btn.textContent = val ? val : 'Seçilmedi (Tıkla)';
+      });
+
+      const aBtn = document.getElementById('btn-asansor');
+      if (aBtn) {
+        const aVal = toggleStates.asansor;
+        aBtn.className = 'toggle-btn ' + (aVal === 'Var' ? 'toggle-evet' : aVal === 'Yok' ? 'toggle-hayir' : 'toggle-bos');
+        aBtn.textContent = aVal ? aVal : 'Seçilmedi (Tıkla)';
+      }
+
+      const pBtn = document.getElementById('btn-otopark');
+      const pVal = toggleStates.otopark;
+      pBtn.className = 'toggle-btn ' + (pVal ? 'toggle-evet' : 'toggle-bos');
+      pBtn.textContent = pVal ? pVal : 'Seçilmedi (Tıkla)';
+    }
+
+    function cycleYesNo(key) {
+      const cur = toggleStates[key];
+      toggleStates[key] = cur === '' ? 'Evet' : cur === 'Evet' ? 'Hayır' : '';
+      renderToggleButtons();
+    }
+
+    function cycleElevator() {
+      const cur = toggleStates.asansor;
+      toggleStates.asansor = cur === '' ? 'Var' : cur === 'Var' ? 'Yok' : '';
+      renderToggleButtons();
+    }
+
+    function cycleParking() {
+      const idx = PARKING_CYCLE.indexOf(toggleStates.otopark);
+      toggleStates.otopark = PARKING_CYCLE[(idx + 1) % PARKING_CYCLE.length];
+      renderToggleButtons();
+    }
+
+    function renderSlots() {
+      const container = document.getElementById('roomsContainer');
+      container.innerHTML = '';
+      for (let i = 0; i < roomSlots.length; i += 2) {
+        const pair = document.createElement('div');
+        pair.className = 'pair-row';
+        [roomSlots[i], roomSlots[i + 1]].forEach(slot => {
+          if (!slot) return;
+          const idx = roomSlots.indexOf(slot);
+          const box = document.createElement('div');
+          box.className = 'slot-box';
+          box.innerHTML = `
+            <input type="text" value="${escapeAttr(slot.label)}" onchange="updateSlotLabel(${idx}, this.value)" title="Bölüm adı" />
+            <div class="m2-wrap">
+              <input type="number" step="0.01" value="${escapeAttr(slot.m2)}" placeholder="0" oninput="updateSlotM2(${idx}, this.value)" />
+              <span>m²</span>
+            </div>
+            <button type="button" class="mini-del" onclick="removeSlot(${idx})" title="Satırı sil">Sil</button>
+          `;
+          pair.appendChild(box);
+        });
+        container.appendChild(pair);
+      }
+      recalcTotalM2();
+    }
+
+    function updateSlotLabel(idx, val) {
+      roomSlots[idx].label = val;
+    }
+
+    function updateSlotM2(idx, val) {
+      roomSlots[idx].m2 = val;
+      recalcTotalM2();
+    }
+
+    function addCustomSlot(prefix) {
+      const count = roomSlots.filter(s => s.label.toLowerCase().startsWith(prefix.toLowerCase())).length + 1;
+      roomSlots.push({
+        key: `${prefix.toLowerCase()}_${Date.now()}_${count}`,
+        label: `${prefix} ${count}`,
+        m2: ''
+      });
+      renderSlots();
+    }
+
+    function removeSlot(idx) {
+      roomSlots.splice(idx, 1);
+      renderSlots();
+    }
+
+    function recalcTotalM2() {
+      let sum = 0;
+      roomSlots.forEach(s => {
+        const num = parseFloat(String(s.m2).replace(',', '.'));
+        if (!isNaN(num) && num > 0) sum += num;
+      });
+      const rounded = Math.round(sum * 100) / 100;
+      document.getElementById('f-netM2').value = rounded > 0 ? rounded : '';
+      document.getElementById('totalNetDisplay').textContent = `${rounded} m²`;
+    }
+
+    function extractSahibindenMap(rawText) {
+      const labels = [
+        'İlan No', 'İlan Tarihi', 'Emlak Tipi', 'm² (Brüt)', 'm² (Net)',
+        'Oda Sayısı', 'Bina Yaşı', 'Kat Sayısı', 'Bulunduğu Kat', 'Isıtma',
+        'Banyo Sayısı', 'Mutfak', 'Balkon', 'Asansör', 'Otopark',
+        'Eşyalı', 'Kullanım Durumu', 'Site İçerisinde', 'Site Adı', 'Aidat (TL)',
+        'Krediye Uygun', 'Enerji Kimlik Belgesi', 'Tapu Durumu', 'Kimden', 'Takas'
+      ];
+
+      const map = {};
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        for (const lbl of labels) {
+          if (line.toLowerCase().startsWith(lbl.toLowerCase())) {
+            let val = line.slice(lbl.length).replace(/^[\s:\-\t]+/, '').trim();
+            if (!val && i + 1 < lines.length) {
+              const nextLine = lines[i + 1];
+              const nextIsLabel = labels.some(l => nextLine.toLowerCase().startsWith(l.toLowerCase()));
+              if (!nextIsLabel) {
+                val = nextLine.trim();
+                i++;
+              }
+            }
+            if (!val || /^belirtilmemiş$/i.test(val)) {
+              map[lbl] = '';
+            } else {
+              map[lbl] = val;
+            }
+            break;
+          }
+        }
+      }
+
+      const slashAddr = lines.find(l => /^[A-ZÇĞİÖŞÜa-zçğıöşü\s]+\s*\/\s*[A-ZÇĞİÖŞÜa-zçğıöşü\s]+(?:\s*\/\s*[A-ZÇĞİÖŞÜa-zçğıöşü0-9.\s]+)?$/.test(l) && !/m²|tl|₺/i.test(l));
+      if (slashAddr) {
+        map._adres = slashAddr.replace(/\s*\/\s*/g, ' / ').trim();
+      }
+
+      const priceLine = lines.find(l => /^\d[\d.,]*\s*(?:TL|₺|USD|\$|EUR|€)$/i.test(l));
+      if (priceLine) {
+        map._fiyat = priceLine.replace(/\s+/g, ' ').trim();
+      }
+
+      const ignoredTop = new Set(['kredi teklifleri', 'güvenlik ipuçları', 'mesaj gönder', 'büyük fotoğraf', 'video', 'emlak endeksi', 'gayrimenkul ekspertiz', 'emlak alım rehberi']);
+      for (const l of lines) {
+        const low = l.toLocaleLowerCase('tr-TR');
+        if (ignoredTop.has(low)) continue;
+        if (l === slashAddr || l === priceLine) continue;
+        if (labels.some(lbl => low.startsWith(lbl.toLocaleLowerCase('tr-TR')))) break;
+        if (/^(?:0\s*\(?\d{3}\)?|\+90|cep |hesap açma)/i.test(l)) continue;
+        if (l.length >= 10 && !/^\d+$/.test(l)) {
+          map._ilanAdi = l;
+          break;
+        }
+      }
+
+      const cepMatch = rawText.match(/(?:Cep\s*)?(0\s*\(?5\d{2}\)?\s*\d{3}\s*\d{2}\s*\d{2})/i);
+      if (cepMatch) {
+        map._telefon = cepMatch[1].replace(/\s+/g, ' ').trim();
+      }
+      const ownerLine = lines.find(l => /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+\s+[A-ZÇĞİÖŞÜ]\.?$/.test(l));
+      if (ownerLine) {
+        map._malSahibi = ownerLine;
+      }
+
+      return map;
+    }
+
+    function normalizeTurkishDate(dateStr) {
+      if (!dateStr) return '';
+      const months = {
+        'ocak': '01', 'şubat': '02', 'mart': '03', 'nisan': '04',
+        'mayıs': '05', 'haziran': '06', 'temmuz': '07', 'ağustos': '08',
+        'eylül': '09', 'ekim': '10', 'kasım': '11', 'aralık': '12'
+      };
+      const m = dateStr.trim().match(/^(\d{1,2})\s+([A-Za-zÇĞİÖŞÜçğıöşü]+)\s+(\d{4})$/);
+      if (m) {
+        const day = m[1].padStart(2, '0');
+        const mon = months[m[2].toLocaleLowerCase('tr-TR')];
+        if (mon) return `${day}.${mon}.${m[3]}`;
+      }
+      return dateStr.trim();
+    }
+
+    function normalizeTurkishNumbers(input) {
+      let s = String(input || '').toLocaleLowerCase('tr-TR');
+      const units = {
+        'sıfır': 0, 'bir': 1, 'iki': 2, 'üç': 3, 'dört': 4, 'beş': 5,
+        'altı': 6, 'yedi': 7, 'sekiz': 8, 'dokuz': 9
+      };
+      const tens = {
+        'on': 10, 'yirmi': 20, 'otuz': 30, 'kırk': 40, 'elli': 50,
+        'altmış': 60, 'yetmiş': 70, 'seksen': 80, 'doksan': 90
+      };
+      s = s.replace(/(\d+)\s*(?:artı|\+)\s*(\d+)/g, '$1+$2');
+      const wordTokenRe = /(?:sıfır|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|elli|altmış|yetmiş|seksen|doksan|yüz|bin|milyon|milyar|buçuk|yarım)(?:\s+(?:sıfır|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|elli|altmış|yetmiş|seksen|doksan|yüz|bin|milyon|milyar|buçuk|yarım))*/g;
+      s = s.replace(wordTokenRe, (match) => {
+        const tokens = match.trim().split(/\s+/);
+        let total = 0;
+        let current = 0;
+        let sawNumber = false;
+        for (let i = 0; i < tokens.length; i++) {
+          const t = tokens[i];
+          if (t in units) {
+            current += units[t];
+            sawNumber = true;
+          } else if (t in tens) {
+            current += tens[t];
+            sawNumber = true;
+          } else if (t === 'yüz') {
+            current = (current === 0 ? 1 : current) * 100;
+            sawNumber = true;
+          } else if (t === 'bin') {
+            current = (current === 0 ? 1 : current) * 1000;
+            total += current;
+            current = 0;
+            sawNumber = true;
+          } else if (t === 'milyon') {
+            current = (current === 0 ? 1 : current) * 1000000;
+            total += current;
+            current = 0;
+            sawNumber = true;
+          } else if (t === 'milyar') {
+            current = (current === 0 ? 1 : current) * 1000000000;
+            total += current;
+            current = 0;
+            sawNumber = true;
+          } else if (t === 'buçuk') {
+            if (sawNumber) {
+              if (current > 0) current += 0.5;
+              else if (total > 0) total += 0.5;
+              else current = 0.5;
+            }
+          } else if (t === 'yarım') {
+            current += 0.5;
+            sawNumber = true;
+          }
+        }
+        if (!sawNumber) return match;
+        return String(total + current);
+      });
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s*buçuk/g, (_, n) => String(parseFloat(n.replace(',', '.')) + 0.5));
+      return s;
+    }
+
+    function parseTurkishNumberToken(token) {
+      let clean = String(token || '').trim();
+      const dots = (clean.match(/\./g) || []).length;
+      const commas = (clean.match(/,/g) || []).length;
+      if (dots > 1) {
+        clean = clean.replace(/\./g, '').replace(',', '.');
+      } else if (dots === 1 && commas === 0) {
+        const parts = clean.split('.');
+        if (parts[1] && parts[1].length === 3 && Number(parts[0]) >= 1) {
+          clean = clean.replace('.', '');
+        }
+      } else if (commas === 1 && dots === 0) {
+        const parts = clean.split(',');
+        if (parts[1] && parts[1].length === 3 && Number(parts[0]) >= 1) {
+          clean = clean.replace(',', '');
+        } else {
+          clean = clean.replace(',', '.');
+        }
+      } else if (dots === 1 && commas === 1) {
+        if (clean.indexOf('.') < clean.indexOf(',')) {
+          clean = clean.replace(/\./g, '').replace(',', '.');
+        } else {
+          clean = clean.replace(/,/g, '');
+        }
+      }
+      return parseFloat(clean);
+    }
+
+    function formatTL(num) {
+      return Number(num).toLocaleString('tr-TR');
+    }
+
+    function extractPrice(text) {
+      const textWithoutAidat = text.replace(/aidat\s*(?:\(tl\))?\s*(?:[:=\-]|\s*(?:tl|₺|lira))?\s*\d[\d.,]*\s*(?:tl|₺|lira)?/gi, ' ');
+      const currencyPatterns = [
+        /(\d[\d.,]*)\s*(milyar|milyon|bin)?\s*(?:tl|₺|lira|usd|\$|euro|€)/gi,
+        /(?:fiyat[ıi]?|bedel[iı]?|tutar[ıi]?|istenen|satış\s*fiyat[ıi]?|kira)\s*(?:[:=\-]|olarak|dir|di)?\s*(\d[\d.,]*)\s*(milyar|milyon|bin)?/gi
+      ];
+      for (const re of currencyPatterns) {
+        const matches = [...textWithoutAidat.matchAll(re)];
+        for (const m of matches) {
+          const rawNum = m[1];
+          const scaleWord = (m[2] || '').toLowerCase();
+          const digitsOnly = rawNum.replace(/[^\d]/g, '');
+          if (/^0?5\d{9}$/.test(digitsOnly)) continue;
+          if (digitsOnly.length >= 9 && !scaleWord && !/tl|₺|lira|milyon|bin|fiyat|bedel/i.test(m[0])) continue;
+          let val = parseTurkishNumberToken(rawNum);
+          if (isNaN(val) || val <= 0) continue;
+          if (scaleWord === 'milyar') val *= 1000000000;
+          else if (scaleWord === 'milyon') val *= 1000000;
+          else if (scaleWord === 'bin') val *= 1000;
+          const currMatch = m[0].match(/(usd|\$|euro|€)/i);
+          const suffix = currMatch ? currMatch[1].toUpperCase() : 'TL';
+          return `${formatTL(Math.round(val))} ${suffix}`;
+        }
+      }
+      return '';
+    }
+
+    function extractDecimalBeforeUnit(text, labelRegex) {
+      const re = new RegExp(labelRegex + '\\s*(?:alan[ıi]?\\s*)?(?:[:\\-=]\\s*)?(\\d+(?:[.,]\\d+)?)\\s*(?:m\\s*kare|m2|metrekare)?', 'i');
+      const m = text.match(re);
+      if (!m || !m[1]) return '';
+      const num = parseFloat(m[1].replace(',', '.'));
+      return isNaN(num) ? '' : String(num);
+    }
+
+    function parseNoteToTemplate() {
+      const rawText = document.getElementById('rawNote').value.trim();
+      if (!rawText) {
+        setStatus('Lütfen önce sol kutuya Sahibinden.com metnini yapıştır veya not yaz.');
+        return;
+      }
+
+      clearFieldsOnly();
+
+      const sb = extractSahibindenMap(rawText);
+      const text = normalizeTurkishNumbers(rawText);
+
+      const ilanNo = sb['İlan No'] || (text.match(/ilan\s*(?:no|numaras[ıi])?\s*[:#\-]?\s*(\d{5,})/i) || [])[1] || '';
+      if (ilanNo) document.getElementById('f-ilanNo').value = ilanNo;
+
+      if (sb._ilanAdi) document.getElementById('f-ilanAdi').value = sb._ilanAdi;
+      if (sb['İlan Tarihi']) document.getElementById('f-tarih').value = normalizeTurkishDate(sb['İlan Tarihi']);
+
+      if (sb['Emlak Tipi']) {
+        document.getElementById('f-emlakTipi').value = sb['Emlak Tipi'];
+      } else if (/kiralık/i.test(rawText)) {
+        document.getElementById('f-emlakTipi').value = 'Kiralık Daire';
+      } else if (/satılık/i.test(rawText) || /daire/i.test(rawText)) {
+        document.getElementById('f-emlakTipi').value = 'Satılık Daire';
+      }
+
+      const odaSayisi = sb['Oda Sayısı'] || (text.match(/([1-9]\s*\+\s*[0-5])/) || [])[1]?.replace(/\s+/g, '') || '';
+      if (odaSayisi) document.getElementById('f-odaSayisi').value = odaSayisi;
+
+      let brutVal = sb['m² (Brüt)'] || '';
+      if (!brutVal) {
+        const bm = text.match(/brüt\s*(?:m\s*kare|m2|metrekare)?\s*[:=\-]?\s*(\d+(?:[.,]\d+)?)/i);
+        if (bm) brutVal = bm[1].replace(',', '.');
+      }
+      if (brutVal) document.getElementById('f-brutM2').value = parseFloat(String(brutVal).replace(',', '.'));
+
+      const fiyat = sb._fiyat || extractPrice(text);
+      if (fiyat) document.getElementById('f-fiyat').value = fiyat;
+
+      if (sb._malSahibi) {
+        document.getElementById('f-malSahibi').value = sb._malSahibi;
+      } else {
+        const ownerM = rawText.match(/(?:mal\s*sahibi|sahibi)\s*[:\-]?\s*([A-ZÇĞİÖŞÜ][a-zçğıöşü]+(?:\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü.]+)?)/);
+        if (ownerM) document.getElementById('f-malSahibi').value = ownerM[1].trim();
+      }
+
+      if (sb._telefon) {
+        document.getElementById('f-telefon').value = sb._telefon;
+      } else {
+        const telM = rawText.match(/(?:0\s*\(?5\d{2}\)?\s*\d{3}\s*\d{2}\s*\d{2}|5\d{2}\s*\d{3}\s*\d{2}\s*\d{2})/);
+        if (telM) document.getElementById('f-telefon').value = telM[0].replace(/\s+/g, ' ').trim();
+      }
+
+      if (sb._adres) document.getElementById('f-adres').value = sb._adres;
+
+      if (sb['Bina Yaşı']) {
+        document.getElementById('f-binaYasi').value = sb['Bina Yaşı'];
+      } else {
+        const ageM = text.match(/bina\s*yaş[ıi]?\s*[:=\-]?\s*([0-9\-]+(?:\s*arası)?)/i);
+        if (ageM) document.getElementById('f-binaYasi').value = ageM[1].trim();
+      }
+
+      if (sb['Kat Sayısı']) {
+        document.getElementById('f-katSayisi').value = sb['Kat Sayısı'];
+      } else {
+        const ksM = text.match(/(?:bina\s*)?kat\s*say[ıi]s[ıi]?\s*[:=\-]?\s*(\d{1,2})/i);
+        if (ksM) document.getElementById('f-katSayisi').value = ksM[1];
+      }
+
+      if (sb['Bulunduğu Kat']) {
+        document.getElementById('f-bulunduguKat').value = sb['Bulunduğu Kat'];
+      } else {
+        const bkM = text.match(/bulunduğu\s*kat\s*[:=\-]?\s*([^\r\n,]+)/i);
+        if (bkM) document.getElementById('f-bulunduguKat').value = bkM[1].trim();
+      }
+
+      if (sb['Isıtma']) {
+        document.getElementById('f-isitma').value = sb['Isıtma'];
+      } else if (/kombi\s*\(\s*doğalgaz\s*\)/i.test(rawText) || /doğalgaz|kombi/i.test(rawText)) {
+        document.getElementById('f-isitma').value = 'Kombi (Doğalgaz)';
+      }
+
+      if (sb['Banyo Sayısı']) {
+        document.getElementById('f-banyoSayisi').value = sb['Banyo Sayısı'];
+      } else {
+        const bnM = text.match(/banyo\s*say[ıi]s[ıi]?\s*[:=\-]?\s*(\d{1,2})/i);
+        if (bnM) document.getElementById('f-banyoSayisi').value = bnM[1];
+      }
+
+      if (sb['Mutfak']) {
+        document.getElementById('f-mutfakTipi').value = sb['Mutfak'];
+      } else if (/kapalı\s*mutfak/i.test(rawText)) {
+        document.getElementById('f-mutfakTipi').value = 'Kapalı';
+      } else if (/açık\s*mutfak|amerikan\s*mutfak/i.test(rawText)) {
+        document.getElementById('f-mutfakTipi').value = 'Açık (Amerikan)';
+      }
+
+      if (sb['Site Adı']) document.getElementById('f-siteAdi').value = sb['Site Adı'];
+
+      if (sb['Aidat (TL)']) {
+        const aVal = sb['Aidat (TL)'];
+        document.getElementById('f-aidat').value = /tl|₺/i.test(aVal) ? aVal : `${aVal} TL`;
+      }
+
+      const tapuSel = document.getElementById('f-tapuDurumu');
+      const tapuRaw = sb['Tapu Durumu'] || rawText;
+      const tapuRules = [
+        { re: /kat\s*mülkiyet[liıi]*/i, val: 'Kat Mülkiyetli' },
+        { re: /kat\s*irtifak[lıi]*/i, val: 'Kat İrtifaklı' },
+        { re: /kooperatif\s*hissel[iı]*/i, val: 'Kooperatif Hisseli Tapu' },
+        { re: /hissel[iı]\s*tapu/i, val: 'Hisseli Tapu' },
+        { re: /müstakil\s*tapu/i, val: 'Müstakil Tapulu' },
+        { re: /arsa\s*tapu/i, val: 'Arsa Tapulu' },
+        { re: /intifa\s*hakk[ıi]/i, val: 'İntifa Hakkı Tesisli' },
+        { re: /yurt\s*dışı\s*tapu|yurtdışı\s*tapu/i, val: 'Yurtdışı Tapulu' },
+        { re: /tapu\s*kayd[ıi]\s*yok|tapusuz/i, val: 'Tapu Kaydı Yok' }
+      ];
+      for (const tr of tapuRules) {
+        if (tr.re.test(tapuRaw)) {
+          tapuSel.value = tr.val;
+          break;
+        }
+      }
+
+      if (sb['Asansör']) {
+        if (/^var$/i.test(sb['Asansör'])) toggleStates.asansor = 'Var';
+        else if (/^yok$/i.test(sb['Asansör'])) toggleStates.asansor = 'Yok';
+      } else if (/asansör/i.test(rawText)) {
+        toggleStates.asansor = /asansör\s*(?:yok|bulunmuyor)/i.test(rawText) ? 'Yok' : 'Var';
+      }
+
+      if (sb['Eşyalı']) {
+        if (/^evet$/i.test(sb['Eşyalı'])) toggleStates.esyali = 'Evet';
+        else if (/^hayır$/i.test(sb['Eşyalı'])) toggleStates.esyali = 'Hayır';
+      }
+
+      if (sb['Site İçerisinde']) {
+        if (/^evet$/i.test(sb['Site İçerisinde'])) toggleStates.site = 'Evet';
+        else if (/^hayır$/i.test(sb['Site İçerisinde'])) toggleStates.site = 'Hayır';
+      }
+
+      if (sb['Otopark']) {
+        if (/açık/i.test(sb['Otopark'])) toggleStates.otopark = 'Açık Otopark';
+        else if (/kapalı/i.test(sb['Otopark'])) toggleStates.otopark = 'Kapalı Otopark';
+        else if (/yok/i.test(sb['Otopark'])) toggleStates.otopark = 'Yok';
+      }
+
+      const typeSource = sb['Emlak Tipi'] || rawText;
+      const typeRules = [
+        { key: 'rezidans', re: /rezidans/i },
+        { key: 'mustakilEv', re: /müstakil\s*ev|müstakil/i },
+        { key: 'villa', re: /villa/i },
+        { key: 'ciftlikEvi', re: /çiftlik\s*ev[iı]?/i },
+        { key: 'koskKonak', re: /köşk|konak/i },
+        { key: 'yali', re: /yalı/i },
+        { key: 'yazlik', re: /yazlık/i },
+        { key: 'kooperatif', re: /kooperatif/i },
+        { key: 'daire', re: /daire/i }
+      ];
+      let matchedAnyType = false;
+      typeRules.forEach(tr => {
+        if (tr.re.test(typeSource)) {
+          xStates[tr.key] = true;
+          matchedAnyType = true;
+        }
+      });
+      if (matchedAnyType && !/daire/i.test(typeSource)) {
+        xStates.daire = false;
+      }
+
+      const directMap = [
+        { key: 'salon', patterns: ['salon\\s*/\\s*o\\.\\s*odası', 'salon', 'oturma\\s*odası'] },
+        { key: 'balkon', patterns: ['balkon'] },
+        { key: 'teras', patterns: ['teras'] },
+        { key: 'yatakOdasi', patterns: ['yatak\\s*odası'] },
+        { key: 'ebeveynBanyosu', patterns: ['ebeveyn\\s*banyosu', 'ebeveyn'] },
+        { key: 'banyo', patterns: ['banyo'] },
+        { key: 'alafranga', patterns: ['alafranga'] },
+        { key: 'araHol', patterns: ['ara\\s*hall?', 'ara\\s*hol'] },
+        { key: 'kiler', patterns: ['kiler'] },
+        { key: 'giyinmeOdasi', patterns: ['giyinme\\s*odası'] }
+      ];
+
+      directMap.forEach(item => {
+        for (const p of item.patterns) {
+          const val = extractDecimalBeforeUnit(text, p);
+          if (val !== '') {
+            const slot = roomSlots.find(s => s.key === item.key);
+            if (slot) slot.m2 = val;
+            break;
+          }
+        }
+      });
+
+      const allRoomMatches = [...text.matchAll(/(oda|mutfak)\s*(\d+(?:[.,]\d+)?)\s*(?:m\s*kare|m2|metrekare)?/gi)];
+      const extraOdaVals = [];
+      const extraMutfakVals = [];
+
+      allRoomMatches.forEach(m => {
+        const kind = m[1].toLowerCase();
+        const num = parseFloat(m[2].replace(',', '.'));
+        if (isNaN(num)) return;
+        if (kind === 'oda') extraOdaVals.push(String(num));
+        if (kind === 'mutfak') extraMutfakVals.push(String(num));
+      });
+
+      if (extraMutfakVals.length > 0) {
+        const firstMutfak = roomSlots.find(s => s.key === 'mutfak');
+        if (firstMutfak) firstMutfak.m2 = extraMutfakVals[0];
+        for (let i = 1; i < extraMutfakVals.length; i++) {
+          roomSlots.push({
+            key: `mutfak_${i + 1}`,
+            label: `Mutfak ${i + 1}`,
+            m2: extraMutfakVals[i]
+          });
+        }
+      }
+
+      if (extraOdaVals.length > 0) {
+        const firstOda = roomSlots.find(s => s.key === 'oda1');
+        if (firstOda) firstOda.m2 = extraOdaVals[0];
+        if (extraOdaVals.length > 1) {
+          const secondOda = roomSlots.find(s => s.key === 'oda2');
+          if (secondOda) secondOda.m2 = extraOdaVals[1];
+        }
+        for (let i = 2; i < extraOdaVals.length; i++) {
+          roomSlots.push({
+            key: `oda_${i + 1}`,
+            label: `Oda ${i + 1}`,
+            m2: extraOdaVals[i]
+          });
+        }
+      }
+
+      renderXBoxes();
+      renderToggleButtons();
+      renderSlots();
+      setStatus('Sahibinden.com / ev bilgileri ayıklandı, gereksiz satırlar elendi ve 2. ile 3. bölümlere yerleştirildi.');
+    }
+
+    function clearFieldsOnly() {
+      ['f-ilanNo', 'f-ilanAdi', 'f-emlakTipi', 'f-odaSayisi', 'f-brutM2', 'f-netM2', 'f-fiyat',
+       'f-malSahibi', 'f-telefon', 'f-adres', 'f-binaYasi', 'f-katSayisi', 'f-bulunduguKat',
+       'f-isitma', 'f-banyoSayisi', 'f-mutfakTipi', 'f-siteAdi', 'f-aidat', 'f-tapuDurumu',
+       'f-gorusmeNotu'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      setToday();
+      resetSlots();
+    }
+
+    function fillDemoText() {
+      document.getElementById('rawNote').value = [
+        '7.750.000 TL',
+        'Kredi Teklifleri',
+        'İstanbul / Kartal / Petroliş Mh.',
+        '',
+        'İlan No1355225302',
+        'İlan Tarihi05 Aralık 2026',
+        'Emlak TipiSatılık Daire',
+        'm² (Brüt)95',
+        'm² (Net)85',
+        'Oda Sayısı2+1',
+        'Bina Yaşı11-15 arası',
+        'Kat Sayısı5',
+        'Bulunduğu Kat3',
+        'IsıtmaKombi (Doğalgaz)',
+        'Banyo Sayısı1',
+        'MutfakKapalı',
+        'BalkonVar',
+        'AsansörVar',
+        'OtoparkAçık Otopark',
+        'EşyalıHayır',
+        'Kullanım DurumuKiracılı',
+        'Site İçerisindeHayır',
+        'Site AdıBelirtilmemiş',
+        'Aidat (TL)Belirtilmemiş',
+        'Krediye UygunEvet',
+        'Enerji Kimlik BelgesiBelirtilmemiş',
+        'Tapu DurumuKat Mülkiyetli',
+        'KimdenSahibinden',
+        'TakasHayır'
+      ].join('\n');
+      parseNoteToTemplate();
+    }
+
+    function clearAllFields() {
+      editingIndex = null;
+      updateEditUI();
+      clearFieldsOnly();
+      renderXBoxes();
+      renderToggleButtons();
+      renderSlots();
+      loadSaved();
+      setStatus('Şablon temizlendi.');
+    }
+
+    function updateEditUI() {
+      const banner = document.getElementById('editBanner');
+      const bannerText = document.getElementById('editBannerText');
+      const leftBtn = document.getElementById('saveLeftBtn');
+      const bottomBtn = document.getElementById('saveBottomBtn');
+
+      if (editingIndex !== null && savedList[editingIndex]) {
+        const item = savedList[editingIndex];
+        const label = item.ilanNo ? `#${item.ilanNo}` : `Kayıt ${editingIndex + 1}`;
+        banner.classList.add('show');
+        bannerText.textContent = `Düzenleniyor: ${label}`;
+        leftBtn.textContent = 'Kaydı Güncelle';
+        leftBtn.classList.add('success');
+        bottomBtn.textContent = 'Kaydı Güncelle';
+      } else {
+        banner.classList.remove('show');
+        leftBtn.textContent = 'Listeye Kaydet';
+        leftBtn.classList.remove('success');
+        bottomBtn.textContent = 'Bu Evi Kaydet';
+      }
+    }
+
+    function cancelEditMode() {
+      editingIndex = null;
+      updateEditUI();
+      loadSaved();
+      setStatus('Düzenleme modundan çıkıldı. Kaydedersen yeni kayıt olarak eklenir.');
+    }
+
+    function collectCurrentData() {
+      const checkedX = X_OPTIONS.filter(o => xStates[o.id]).map(o => o.label).join(', ');
+      return {
+        ilanNo: document.getElementById('f-ilanNo').value.trim(),
+        ilanAdi: document.getElementById('f-ilanAdi').value.trim(),
+        tarih: document.getElementById('f-tarih').value.trim(),
+        emlakTipi: document.getElementById('f-emlakTipi').value.trim(),
+        odaSayisi: document.getElementById('f-odaSayisi').value.trim(),
+        brutM2: document.getElementById('f-brutM2').value.trim(),
+        netM2: document.getElementById('f-netM2').value.trim(),
+        fiyat: document.getElementById('f-fiyat').value.trim(),
+        malSahibi: document.getElementById('f-malSahibi').value.trim(),
+        telefon: document.getElementById('f-telefon').value.trim(),
+        adres: document.getElementById('f-adres').value.trim(),
+        binaYasi: document.getElementById('f-binaYasi').value.trim(),
+        katSayisi: document.getElementById('f-katSayisi').value.trim(),
+        bulunduguKat: document.getElementById('f-bulunduguKat').value.trim(),
+        isitma: document.getElementById('f-isitma').value.trim(),
+        banyoSayisi: document.getElementById('f-banyoSayisi').value.trim(),
+        mutfakTipi: document.getElementById('f-mutfakTipi').value.trim(),
+        siteAdi: document.getElementById('f-siteAdi').value.trim(),
+        aidat: document.getElementById('f-aidat').value.trim(),
+        tapuDurumu: document.getElementById('f-tapuDurumu').value.trim(),
+        asansor: toggleStates.asansor,
+        esyali: toggleStates.esyali,
+        site: toggleStates.site,
+        otopark: toggleStates.otopark,
+        gorusmeNotu: document.getElementById('f-gorusmeNotu').value.trim(),
+        xStates: { ...xStates },
+        seciliXMetni: checkedX,
+        slots: roomSlots.map(s => ({ ...s }))
+      };
+    }
+
+    function saveCurrentPortfolio() {
+      const data = collectCurrentData();
+      if (editingIndex !== null && savedList[editingIndex]) {
+        savedList[editingIndex] = data;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
+        const updatedLabel = data.ilanNo ? `#${data.ilanNo}` : `Kayıt ${editingIndex + 1}`;
+        editingIndex = null;
+        updateEditUI();
+        loadSaved();
+        syncAutoBackupFile(` (${updatedLabel} canlı JSON yedeğine yazıldı)`);
+        autoSyncCloudIfEnabled();
+        setStatus(`${updatedLabel} kaydı güncellendi.`);
+      } else {
+        savedList.unshift(data);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
+        loadSaved();
+        syncAutoBackupFile(' (canlı JSON yedeğine yazıldı)');
+        autoSyncCloudIfEnabled();
+        setStatus('Yeni kayıt listeye eklendi.');
+      }
+    }
+
+    function loadSaved() {
+      try {
+        savedList = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        savedList = [];
+      }
+      document.getElementById('savedCount').textContent = `${savedList.length} kayıt`;
+      const box = document.getElementById('savedList');
+      box.innerHTML = '';
+      if (!savedList.length) {
+        box.innerHTML = '<div style="color:var(--muted); font-size:12px;">Henüz kayıtlı ev yok.</div>';
+        return;
+      }
+      savedList.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'saved-item' + (editingIndex === idx ? ' editing-active' : '');
+        const title = item.ilanNo ? `#${item.ilanNo}` : `Kayıt ${idx + 1}`;
+        const sub = [item.odaSayisi, item.malSahibi, item.netM2 ? `${item.netM2} m²` : ''].filter(Boolean).join(' • ');
+        row.innerHTML = `
+          <div><strong>${escapeHtml(title)}</strong><br><span style="color:var(--muted);">${escapeHtml(sub || item.adres || 'Detay')}</span></div>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn-edit" onclick="editSaved(${idx})">Düzenle</button>
+            <button type="button" class="mini-del" onclick="deleteSaved(${idx})">Sil</button>
+          </div>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    function editSaved(idx) {
+      const item = savedList[idx];
+      if (!item) return;
+      editingIndex = idx;
+      document.getElementById('f-ilanNo').value = item.ilanNo || '';
+      document.getElementById('f-ilanAdi').value = item.ilanAdi || '';
+      document.getElementById('f-tarih').value = item.tarih || '';
+      document.getElementById('f-emlakTipi').value = item.emlakTipi || '';
+      document.getElementById('f-odaSayisi').value = item.odaSayisi || '';
+      document.getElementById('f-brutM2').value = item.brutM2 || '';
+      document.getElementById('f-fiyat').value = item.fiyat || '';
+      document.getElementById('f-malSahibi').value = item.malSahibi || '';
+      document.getElementById('f-telefon').value = item.telefon || '';
+      document.getElementById('f-adres').value = item.adres || '';
+      document.getElementById('f-binaYasi').value = item.binaYasi || '';
+      document.getElementById('f-katSayisi').value = item.katSayisi || '';
+      document.getElementById('f-bulunduguKat').value = item.bulunduguKat || '';
+      document.getElementById('f-isitma').value = item.isitma || '';
+      document.getElementById('f-banyoSayisi').value = item.banyoSayisi || '';
+      document.getElementById('f-mutfakTipi').value = item.mutfakTipi || '';
+      document.getElementById('f-siteAdi').value = item.siteAdi || '';
+      document.getElementById('f-aidat').value = item.aidat || '';
+      document.getElementById('f-tapuDurumu').value = item.tapuDurumu || '';
+      document.getElementById('f-gorusmeNotu').value = item.gorusmeNotu || '';
+      xStates = { ...xStates, ...(item.xStates || {}) };
+      toggleStates = { asansor: item.asansor || '', esyali: item.esyali || '', site: item.site || '', otopark: item.otopark || '' };
+      roomSlots = Array.isArray(item.slots) && item.slots.length ? item.slots.map(s => ({ ...s })) : BASE_SLOTS.map(s => ({ ...s, m2: '' }));
+      renderXBoxes();
+      renderToggleButtons();
+      renderSlots();
+      updateEditUI();
+      loadSaved();
+      const label = item.ilanNo ? `#${item.ilanNo}` : `Kayıt ${idx + 1}`;
+      setStatus(`${label} düzenlemek için yüklendi. Değişiklikleri yaptıktan sonra "Kaydı Güncelle"ye bas.`);
+    }
+
+    function deleteSaved(idx) {
+      if (editingIndex === idx) {
+        editingIndex = null;
+      } else if (editingIndex !== null && idx < editingIndex) {
+        editingIndex--;
+      }
+      savedList.splice(idx, 1);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
+      updateEditUI();
+      loadSaved();
+      syncAutoBackupFile(' (silme işlemi canlı JSON yedeğine yansıdı)');
+      autoSyncCloudIfEnabled();
+    }
+
+    function exportToExcel() {
+      const d = collectCurrentData();
+      const rows = [
+        ['İlan No', d.ilanNo, 'İlan Adı', d.ilanAdi],
+        ['İlan Tarihi', d.tarih, 'Emlak Tipi', d.emlakTipi],
+        ['Oda Sayısı', d.odaSayisi, 'Fiyat / Bedel', d.fiyat],
+        ['m² (Brüt)', d.brutM2, 'm² (Net - Toplam)', d.netM2],
+        ['Mal Sahibi', d.malSahibi, 'Telefon No', d.telefon],
+        ['Adres', d.adres, 'Seçili Mülk Tipleri', d.seciliXMetni],
+        ['Bina Yaşı', d.binaYasi, 'Bina Kat Sayısı', d.katSayisi],
+        ['Bulunduğu Kat', d.bulunduguKat, 'Isıtma', d.isitma],
+        ['Banyo Sayısı', d.banyoSayisi, 'Mutfak Tipi', d.mutfakTipi],
+        ['Site Adı', d.siteAdi, 'Aidat (TL)', d.aidat],
+        ['Tapu Durumu', d.tapuDurumu, 'Otopark', d.otopark],
+        ['Asansör', d.asansor, 'Eşyalı', d.esyali],
+        ['Site İçerisinde', d.site, 'Görüşme Notu', d.gorusmeNotu],
+        [],
+        ['Bölüm / Oda', 'm²', 'Bölüm / Oda', 'm²']
+      ];
+
+      for (let i = 0; i < d.slots.length; i += 2) {
+        const left = d.slots[i];
+        const right = d.slots[i + 1];
+        rows.push([
+          left ? left.label : '',
+          left && left.m2 !== '' ? Number(left.m2) : '',
+          right ? right.label : '',
+          right && right.m2 !== '' ? Number(right.m2) : ''
+        ]);
+      }
+
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Emlak Sablon');
+      const fileName = `emlak_sablon_${d.ilanNo || 'kayit'}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      setStatus(`"${fileName}" Excel dosyası oluşturuldu ve indirildi.`);
+    }
+
+    let recognition = null;
+    let listening = false;
+    function toggleVoice() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        setStatus('Tarayıcın doğrudan ses tanımayı desteklemiyor; klavyenin sesli yazma tuşunu kullanabilirsin.');
+        return;
+      }
+      const btn = document.getElementById('voiceBtn');
+      if (!listening) {
+        recognition = new SpeechRec();
+        recognition.lang = 'tr-TR';
+        recognition.interimResults = true;
+        recognition.continuous = true;
+        recognition.onresult = (event) => {
+          let finalTranscript = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) {
+              finalTranscript += event.results[i][0].transcript + ' ';
+            }
+          }
+          if (finalTranscript) {
+            const ta = document.getElementById('rawNote');
+            ta.value = (ta.value + ' ' + finalTranscript).trim();
+          }
+        };
+        recognition.onend = () => {
+          if (listening) recognition.start();
+        };
+        recognition.start();
+        listening = true;
+        btn.textContent = 'Mikrofonu Durdur';
+        btn.classList.add('voice-active');
+        setStatus('Dinliyorum... Evin özelliklerini ve oda metrekarelerini söyleyebilirsin.');
+      } else {
+        listening = false;
+        if (recognition) recognition.stop();
+        btn.textContent = 'Mikrofon Başlat';
+        btn.classList.remove('voice-active');
+        setStatus('Ses kaydı durduruldu. "Şablona Yazdır" butonuna basabilirsin.');
+      }
+    }
+
+    let autoBackupHandle = null;
+
+    function buildBackupPayload() {
+      return {
+        app: 'emlak_asistani',
+        version: '0.6',
+        exportedAt: new Date().toISOString(),
+        records: savedList,
+        reminders: reminders
+      };
+    }
+
+    function downloadJsonBackup() {
+      const payload = JSON.stringify(buildBackupPayload(), null, 2);
+      const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const d = new Date();
+      const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      a.href = url;
+      a.download = `emlak_kayitlar_yedek_${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus(`JSON yedeği indirildi (${savedList.length} kayıt, ${reminders.length} hatırlatıcı). Bu dosyayı Google Drive klasörüne atabilirsin.`);
+    }
+
+    function extractIncomingRecords(parsed) {
+      if (Array.isArray(parsed)) return parsed;
+      if (!parsed || typeof parsed !== 'object') return null;
+      const candidateKeys = ['records', 'items', 'kayitlar', 'data', 'savedList', 'portfolios'];
+      for (const k of candidateKeys) {
+        if (Array.isArray(parsed[k])) return parsed[k];
+      }
+      return null;
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const rawText = String(reader.result || '').replace(/^\uFEFF/, '').trim();
+          const parsed = JSON.parse(rawText);
+          const incoming = extractIncomingRecords(parsed);
+          if (!incoming) {
+            setStatus('Geçersiz JSON yedek dosyası: kayıt listesi bulunamadı.');
+            return;
+          }
+
+          let added = 0;
+          let updated = 0;
+
+          incoming.forEach(item => {
+            if (!item || typeof item !== 'object') return;
+            const cleanNo = item.ilanNo !== undefined && item.ilanNo !== null ? String(item.ilanNo).trim() : '';
+            if (cleanNo) {
+              const existingIdx = savedList.findIndex(existing => String(existing.ilanNo || '').trim() === cleanNo);
+              if (existingIdx >= 0) {
+                savedList[existingIdx] = { ...savedList[existingIdx], ...item, ilanNo: cleanNo };
+                updated++;
+              } else {
+                savedList.push({ ...item, ilanNo: cleanNo });
+                added++;
+              }
+            } else {
+              const sig = JSON.stringify(item);
+              const alreadyExists = savedList.some(existing => JSON.stringify(existing) === sig);
+              if (!alreadyExists) {
+                savedList.push(item);
+                added++;
+              }
+            }
+          });
+
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
+
+          let remAdded = 0;
+          const incomingReminders = Array.isArray(parsed.reminders) ? parsed.reminders : (Array.isArray(parsed.hatirlaticilar) ? parsed.hatirlaticilar : []);
+          if (incomingReminders.length) {
+            const existingRemIds = new Set(reminders.map(r => r.id));
+            incomingReminders.forEach(r => {
+              if (r && typeof r === 'object') {
+                const remId = r.id || ('rem_imp_' + Math.random().toString(36).slice(2, 9));
+                if (!existingRemIds.has(remId)) {
+                  reminders.push({ ...r, id: remId });
+                  existingRemIds.add(remId);
+                  remAdded++;
+                }
+              }
+            });
+            localStorage.setItem(REMINDERS_KEY, JSON.stringify(reminders));
+            renderReminders();
+            checkDueReminders();
+          }
+
+          editingIndex = null;
+          updateEditUI();
+          loadSaved();
+          syncAutoBackupFile(' (geri yükleme sonrası canlı JSON yedeği güncellendi)');
+          autoSyncCloudIfEnabled();
+          setStatus(`JSON yedeği içe aktarıldı: ${added} yeni kayıt eklendi, ${updated} kayıt güncellendi${remAdded ? `, ${remAdded} hatırlatıcı eklendi` : ''} (Toplam: ${savedList.length} kayıt).`);
+        } catch {
+          setStatus('JSON dosyası okunamadı. Dosyanın bozuk olmadığından emin ol.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    async function toggleAutoBackupFile() {
+      const statusEl = document.getElementById('autoBackupStatus');
+      const btn = document.getElementById('autoBackupBtn');
+      if (autoBackupHandle) {
+        autoBackupHandle = null;
+        btn.textContent = 'Canlı JSON Dosyasına Bağla';
+        statusEl.textContent = 'Otomatik dosya yedeği: Bağlantı kesildi.';
+        return;
+      }
+      if (!window.showSaveFilePicker) {
+        statusEl.textContent = 'Tarayıcın doğrudan dosya yazmayı desteklemiyor; "JSON İndir" butonunu kullanıp dosyayı Drive klasörüne atabilirsin.';
+        return;
+      }
+      try {
+        autoBackupHandle = await window.showSaveFilePicker({
+          suggestedName: 'emlak_kayitlar_canli_yedek.json',
+          types: [{ description: 'JSON Yedek Dosyası', accept: { 'application/json': ['.json'] } }]
+        });
+        btn.textContent = 'Canlı Yedeği Kapat';
+        await syncAutoBackupFile(' (ilk canlı yedek yazıldı)');
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          statusEl.textContent = 'Canlı yedek dosyası seçilemedi.';
+        }
+      }
+    }
+
+    async function syncAutoBackupFile(noteSuffix = '') {
+      const statusEl = document.getElementById('autoBackupStatus');
+      if (!autoBackupHandle) return;
+      try {
+        const writable = await autoBackupHandle.createWritable();
+        await writable.write(JSON.stringify(buildBackupPayload(), null, 2));
+        await writable.close();
+        const now = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        statusEl.textContent = `Canlı JSON yedeği aktif (${autoBackupHandle.name}) • Son yazım: ${now}${noteSuffix}`;
+      } catch {
+        autoBackupHandle = null;
+        document.getElementById('autoBackupBtn').textContent = 'Canlı JSON Dosyasına Bağla';
+        statusEl.textContent = 'Canlı dosya yazma izni kesildi; yeniden bağlayabilir veya "JSON İndir" kullanabilirsin.';
+      }
+    }
+
+    function initCloudSyncUI() {
+      const urlInput = document.getElementById('cloudWebAppUrl');
+      const autoCb = document.getElementById('cloudAutoSync');
+      if (urlInput) urlInput.value = localStorage.getItem(CLOUD_URL_KEY) || '';
+      if (autoCb) autoCb.checked = localStorage.getItem(CLOUD_AUTO_KEY) === '1';
+      updateCloudBadge();
+    }
+
+    function getCloudUrl() {
+      const el = document.getElementById('cloudWebAppUrl');
+      return (el ? el.value : (localStorage.getItem(CLOUD_URL_KEY) || '')).trim();
+    }
+
+    function saveCloudUrl() {
+      const el = document.getElementById('cloudWebAppUrl');
+      const val = (el ? el.value : '').trim();
+      localStorage.setItem(CLOUD_URL_KEY, val);
+      updateCloudBadge();
+      setCloudStatus(val ? 'Apps Script URL kaydedildi.' : 'Apps Script URL temizlendi.');
+    }
+
+    function saveCloudAutoSync() {
+      const cb = document.getElementById('cloudAutoSync');
+      const enabled = !!(cb && cb.checked);
+      localStorage.setItem(CLOUD_AUTO_KEY, enabled ? '1' : '0');
+      updateCloudBadge();
+    }
+
+    function updateCloudBadge() {
+      const badge = document.getElementById('cloudSyncBadge');
+      if (!badge) return;
+      const url = getCloudUrl();
+      const auto = localStorage.getItem(CLOUD_AUTO_KEY) === '1';
+      if (!url) {
+        badge.textContent = 'Bağlı değil';
+        badge.style.color = 'var(--muted)';
+      } else {
+        badge.textContent = auto ? 'Bağlı • Oto' : 'Bağlı';
+        badge.style.color = 'var(--ok)';
+      }
+    }
+
+    function setCloudStatus(msg) {
+      const el = document.getElementById('cloudSyncStatus');
+      if (el) el.textContent = msg;
+    }
+
+    async function pushToCloud(silent = false) {
+      const url = getCloudUrl();
+      if (!url) {
+        if (!silent) setCloudStatus('Önce Apps Script Web Uygulaması URL adresini gir.');
+        return;
+      }
+      try {
+        if (!silent) setCloudStatus('Buluta gönderiliyor...');
+        const payload = {
+          action: 'sync_state',
+          app: 'emlak_asistani',
+          version: '0.6',
+          updatedAt: new Date().toISOString(),
+          records: savedList,
+          reminders: reminders
+        };
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const now = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        setCloudStatus(`Buluta gönderildi (${now}) • ${savedList.length} kayıt, ${reminders.length} hatırlatıcı.`);
+      } catch {
+        setCloudStatus('Buluta gönderim sırasında hata oluştu; URL adresini kontrol et.');
+      }
+    }
+
+    async function pullFromCloud(silent = false) {
+      const url = getCloudUrl();
+      if (!url) {
+        if (!silent) setCloudStatus('Önce Apps Script Web Uygulaması URL adresini gir.');
+        return;
+      }
+      isPullingCloud = true;
+      try {
+        if (!silent) setCloudStatus('Buluttan veriler çekiliyor...');
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}t=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const remoteRecords = Array.isArray(data.records) ? data.records : (Array.isArray(data) ? data : null);
+        const remoteReminders = Array.isArray(data.reminders) ? data.reminders : null;
+
+        if (remoteRecords) {
+          savedList = remoteRecords;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
+          editingIndex = null;
+          updateEditUI();
+          loadSaved();
+        }
+        if (remoteReminders) {
+          reminders = remoteReminders;
+          localStorage.setItem(REMINDERS_KEY, JSON.stringify(reminders));
+          renderReminders();
+          checkDueReminders();
+        }
+        const now = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        setCloudStatus(`Buluttan eşitlendi (${now}) • ${savedList.length} kayıt, ${reminders.length} hatırlatıcı.`);
+        if (!silent) setStatus(`Buluttan ${savedList.length} kayıt ve ${reminders.length} hatırlatıcı çekildi.`);
+      } catch {
+        setCloudStatus('Buluttan çekilemedi. Apps Script erişim izninin "Herkes (Anyone)" olduğundan ve URL\'nin /exec ile bittiğinden emin ol.');
+      } finally {
+        isPullingCloud = false;
+      }
+    }
+
+    function autoSyncCloudIfEnabled() {
+      if (isPullingCloud) return;
+      if (localStorage.getItem(CLOUD_AUTO_KEY) === '1' && getCloudUrl()) {
+        pushToCloud(true);
+      }
+    }
+
+    function setStatus(msg) {
+      document.getElementById('statusBox').textContent = msg;
+    }
+    function escapeAttr(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    }
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+  </script>
+</body>
+</html>
