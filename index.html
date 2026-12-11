@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Emlak Şablon & AI Kayıt Asistanı (0.6)</title>
+  <title>Beyka — Emlak Şablon &amp; AI Kayıt Asistanı</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -20,6 +20,9 @@
       --warn-soft: #fffbeb;
       --danger: #b91c1c;
       --danger-soft: #fef2f2;
+      --top-alarm-bg: #3b0764;
+      --top-alarm-border: #c084fc;
+      --top-alarm-text: #faf5ff;
     }
     * { box-sizing: border-box; }
     body {
@@ -87,12 +90,49 @@
       border-color: #dc2626;
       color: #fff;
     }
+
+    /* Düzenle dendiğinde en üstte farklı renkte görünen alarm barı */
+    .top-edit-alarm-bar {
+      display: none;
+      background: var(--top-alarm-bg);
+      color: var(--top-alarm-text);
+      border-bottom: 2px solid var(--top-alarm-border);
+      padding: 10px 22px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 66px;
+      z-index: 19;
+      box-shadow: 0 4px 14px rgba(59, 7, 100, 0.25);
+    }
+    .top-edit-alarm-bar.show {
+      display: flex;
+    }
+    .top-edit-alarm-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #a855f7;
+      color: #ffffff;
+      margin-right: 8px;
+    }
+    .top-edit-alarm-text {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
     .layout {
       max-width: 1440px;
       margin: 18px auto;
       padding: 0 18px 40px;
       display: grid;
-      grid-template-columns: 400px 1fr;
+      grid-template-columns: 420px 1fr;
       gap: 18px;
       align-items: start;
     }
@@ -281,24 +321,72 @@
     .saved-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      max-height: 210px;
+      gap: 7px;
+      max-height: 260px;
       overflow-y: auto;
     }
     .saved-item {
       display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-left: 5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12.5px;
+      background: #fff;
+      transition: 0.15s ease;
+    }
+    .saved-item.status-none {
+      background: #ffffff;
+      border-color: var(--line);
+      border-left-color: #cbd5e1;
+    }
+    .saved-item.status-yellow {
+      background: #fef9c3;
+      border-color: #facc15;
+      border-left-color: #eab308;
+    }
+    .saved-item.status-green {
+      background: #dcfce7;
+      border-color: #4ade80;
+      border-left-color: #16a34a;
+    }
+    .saved-item.editing-active {
+      outline: 2px solid #a855f7;
+    }
+    .saved-item-top {
+      display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      padding: 7px 10px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      font-size: 12.5px;
-      transition: 0.15s ease;
     }
-    .saved-item.editing-active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
+    .saved-status-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .status-tag-btn {
+      padding: 2px 7px;
+      font-size: 11px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .status-tag-btn.active-none {
+      background: #e2e8f0;
+      border-color: #64748b;
+      color: #0f172a;
+    }
+    .status-tag-btn.active-yellow {
+      background: #facc15;
+      border-color: #ca8a04;
+      color: #1e1b04;
+    }
+    .status-tag-btn.active-green {
+      background: #22c55e;
+      border-color: #15803d;
+      color: #052e16;
     }
     .edit-banner {
       display: none;
@@ -468,7 +556,7 @@
 <body>
   <header>
     <div>
-      <h1>Emlak Sabit Şablon &amp; AI Kayıt Asistanı (0.6)</h1>
+      <h1>Beyka</h1>
       <p>Sahibinden.com kopyala-yapıştır + sesli/yazılı dikte ayrıştırıcı • İsimli Hatırlatıcı • Google E-Tablolar Bulut Köprüsü • Tek tıkla Excel (.xlsx) çıktısı</p>
     </div>
     <div class="actions">
@@ -478,6 +566,14 @@
       <button type="button" class="success" onclick="exportToExcel()">Excel Çıktısı Al (.xlsx)</button>
     </div>
   </header>
+
+  <div id="topEditAlarmBar" class="top-edit-alarm-bar" role="region" aria-label="Seçili Kayıt Alarmı">
+    <div>
+      <span class="top-edit-alarm-badge">Düzenleme Alarmı</span>
+      <span id="topEditAlarmText" class="top-edit-alarm-text"></span>
+    </div>
+    <button type="button" style="padding:4px 10px; font-size:11.5px; background:#581c87; color:#fff; border-color:#d8b4fe;" onclick="cancelEditMode()">Kapat</button>
+  </div>
 
   <div class="layout">
     <div>
@@ -794,6 +890,11 @@
       }
     });
 
+    function normalizeTakipDurumu(val) {
+      if (val === 'yellow' || val === 'green') return val;
+      return 'none';
+    }
+
     function resetSlots() {
       roomSlots = BASE_SLOTS.map(s => ({ ...s, m2: '' }));
       xStates = {
@@ -872,6 +973,7 @@
       }
       renderReminders();
       checkDueReminders();
+      updateTopEditAlarmBar();
     }
 
     function saveRemindersToStorage() {
@@ -907,6 +1009,7 @@
       titleEl.value = '';
       renderReminders();
       checkDueReminders();
+      updateTopEditAlarmBar();
       setStatus(`"${title}" hatırlatıcısı eklendi.`);
     }
 
@@ -918,6 +1021,7 @@
       saveRemindersToStorage();
       renderReminders();
       renderToastStack();
+      updateTopEditAlarmBar();
     }
 
     function snoozeReminder(id, minutes) {
@@ -929,6 +1033,7 @@
       saveRemindersToStorage();
       renderReminders();
       renderToastStack();
+      updateTopEditAlarmBar();
       setStatus(`"${item.title}" hatırlatıcısı ${minutes} dakika ertelendi.`);
     }
 
@@ -938,6 +1043,7 @@
       saveRemindersToStorage();
       renderReminders();
       renderToastStack();
+      updateTopEditAlarmBar();
     }
 
     function formatReminderTime(isoStr) {
@@ -1090,7 +1196,7 @@
     function triggerSystemNotification(item) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       try {
-        new Notification('Emlak Asistanı Hatırlatıcı', {
+        new Notification('Beyka Hatırlatıcı', {
           body: `${item.title} (${formatReminderTime(item.dueAt)})`
         });
       } catch {
@@ -1718,12 +1824,57 @@
     function clearAllFields() {
       editingIndex = null;
       updateEditUI();
+      updateTopEditAlarmBar();
+      document.getElementById('rawNote').value = '';
       clearFieldsOnly();
       renderXBoxes();
       renderToggleButtons();
       renderSlots();
       loadSaved();
       setStatus('Şablon temizlendi.');
+    }
+
+    function getMatchingRemindersForItem(item) {
+      if (!item) return [];
+      const terms = [item.ilanNo, item.malSahibi, item.adres]
+        .map(v => String(v || '').trim().toLocaleLowerCase('tr-TR'))
+        .filter(v => v.length >= 2);
+      if (!terms.length) return [];
+      return reminders.filter(r => {
+        const rt = String(r.title || '').toLocaleLowerCase('tr-TR');
+        return terms.some(t => rt.includes(t));
+      });
+    }
+
+    function updateTopEditAlarmBar() {
+      const bar = document.getElementById('topEditAlarmBar');
+      const txtEl = document.getElementById('topEditAlarmText');
+      if (!bar || !txtEl) return;
+
+      if (editingIndex === null || !savedList[editingIndex]) {
+        bar.classList.remove('show');
+        txtEl.textContent = '';
+        return;
+      }
+
+      const item = savedList[editingIndex];
+      const label = item.ilanNo ? `#${item.ilanNo}` : `Kayıt ${editingIndex + 1}`;
+      const matched = getMatchingRemindersForItem(item);
+      const activeMatched = matched.filter(r => !r.done);
+
+      let alarmSummary = '';
+      if (activeMatched.length > 0) {
+        alarmSummary = activeMatched
+          .map(r => `${r.title} (${formatReminderTime(r.dueAt)})`)
+          .join(' • ');
+      } else if (item.gorusmeNotu && /alarm|hatırlat|randevu|ara/i.test(item.gorusmeNotu)) {
+        alarmSummary = item.gorusmeNotu;
+      } else {
+        alarmSummary = 'Bu kayıt için aktif zamanlı alarm bulunmuyor (Hatırlatıcılar kısmından isimle ekleyebilirsin).';
+      }
+
+      txtEl.textContent = `${label}${item.malSahibi ? ' — ' + item.malSahibi : ''} | Alarm: ${alarmSummary}`;
+      bar.classList.add('show');
     }
 
     function updateEditUI() {
@@ -1746,16 +1897,17 @@
         leftBtn.classList.remove('success');
         bottomBtn.textContent = 'Bu Evi Kaydet';
       }
+      updateTopEditAlarmBar();
     }
 
     function cancelEditMode() {
       editingIndex = null;
       updateEditUI();
       loadSaved();
-      setStatus('Düzenleme modundan çıkıldı. Kaydedersen yeni kayıt olarak eklenir.');
+      setStatus('Düzenleme modundan çıkıldı.');
     }
 
-    function collectCurrentData() {
+    function collectCurrentData(existingStatus = 'none') {
       const checkedX = X_OPTIONS.filter(o => xStates[o.id]).map(o => o.label).join(', ');
       return {
         ilanNo: document.getElementById('f-ilanNo').value.trim(),
@@ -1783,32 +1935,53 @@
         site: toggleStates.site,
         otopark: toggleStates.otopark,
         gorusmeNotu: document.getElementById('f-gorusmeNotu').value.trim(),
+        takipDurumu: normalizeTakipDurumu(existingStatus),
         xStates: { ...xStates },
         seciliXMetni: checkedX,
         slots: roomSlots.map(s => ({ ...s }))
       };
     }
 
+    function resetScreenAfterSave() {
+      editingIndex = null;
+      document.getElementById('rawNote').value = '';
+      clearFieldsOnly();
+      renderXBoxes();
+      renderToggleButtons();
+      renderSlots();
+      updateEditUI();
+      loadSaved();
+    }
+
     function saveCurrentPortfolio() {
-      const data = collectCurrentData();
       if (editingIndex !== null && savedList[editingIndex]) {
+        const prevStatus = normalizeTakipDurumu(savedList[editingIndex].takipDurumu);
+        const data = collectCurrentData(prevStatus);
         savedList[editingIndex] = data;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
         const updatedLabel = data.ilanNo ? `#${data.ilanNo}` : `Kayıt ${editingIndex + 1}`;
-        editingIndex = null;
-        updateEditUI();
-        loadSaved();
+        resetScreenAfterSave();
         syncAutoBackupFile(` (${updatedLabel} canlı JSON yedeğine yazıldı)`);
         autoSyncCloudIfEnabled();
-        setStatus(`${updatedLabel} kaydı güncellendi.`);
+        setStatus(`${updatedLabel} kaydı güncellendi ve ekran temizlendi.`);
       } else {
+        const data = collectCurrentData('none');
         savedList.unshift(data);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
-        loadSaved();
+        resetScreenAfterSave();
         syncAutoBackupFile(' (canlı JSON yedeğine yazıldı)');
         autoSyncCloudIfEnabled();
-        setStatus('Yeni kayıt listeye eklendi.');
+        setStatus('Yeni kayıt listeye eklendi ve ekran temizlendi.');
       }
+    }
+
+    function setSavedStatus(idx, statusVal) {
+      if (!savedList[idx]) return;
+      savedList[idx].takipDurumu = normalizeTakipDurumu(statusVal);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
+      loadSaved();
+      syncAutoBackupFile(' (durum rengi canlı JSON yedeğine yazıldı)');
+      autoSyncCloudIfEnabled();
     }
 
     function loadSaved() {
@@ -1825,15 +1998,23 @@
         return;
       }
       savedList.forEach((item, idx) => {
+        const st = normalizeTakipDurumu(item.takipDurumu);
         const row = document.createElement('div');
-        row.className = 'saved-item' + (editingIndex === idx ? ' editing-active' : '');
+        row.className = `saved-item status-${st}` + (editingIndex === idx ? ' editing-active' : '');
         const title = item.ilanNo ? `#${item.ilanNo}` : `Kayıt ${idx + 1}`;
         const sub = [item.odaSayisi, item.malSahibi, item.netM2 ? `${item.netM2} m²` : ''].filter(Boolean).join(' • ');
         row.innerHTML = `
-          <div><strong>${escapeHtml(title)}</strong><br><span style="color:var(--muted);">${escapeHtml(sub || item.adres || 'Detay')}</span></div>
-          <div style="display:flex; gap:4px;">
-            <button type="button" class="btn-edit" onclick="editSaved(${idx})">Düzenle</button>
-            <button type="button" class="mini-del" onclick="deleteSaved(${idx})">Sil</button>
+          <div class="saved-item-top">
+            <div><strong>${escapeHtml(title)}</strong><br><span style="color:var(--muted);">${escapeHtml(sub || item.adres || 'Detay')}</span></div>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="btn-edit" onclick="editSaved(${idx})">Düzenle</button>
+              <button type="button" class="mini-del" onclick="deleteSaved(${idx})">Sil</button>
+            </div>
+          </div>
+          <div class="saved-status-row">
+            <button type="button" class="status-tag-btn ${st === 'none' ? 'active-none' : ''}" onclick="setSavedStatus(${idx}, 'none')">Renk Yok</button>
+            <button type="button" class="status-tag-btn ${st === 'yellow' ? 'active-yellow' : ''}" onclick="setSavedStatus(${idx}, 'yellow')">Sarı (Tekrar Ara)</button>
+            <button type="button" class="status-tag-btn ${st === 'green' ? 'active-green' : ''}" onclick="setSavedStatus(${idx}, 'green')">Yeşil (Randevu)</button>
           </div>
         `;
         box.appendChild(row);
@@ -1923,8 +2104,8 @@
 
       const ws = XLSX.utils.aoa_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Emlak Sablon');
-      const fileName = `emlak_sablon_${d.ilanNo || 'kayit'}.xlsx`;
+      XLSX.utils.book_append_sheet(wb, ws, 'Beyka Sablon');
+      const fileName = `beyka_sablon_${d.ilanNo || 'kayit'}.xlsx`;
       XLSX.writeFile(wb, fileName);
       setStatus(`"${fileName}" Excel dosyası oluşturuldu ve indirildi.`);
     }
@@ -1976,7 +2157,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'emlak_asistani',
+        app: 'beyka',
         version: '0.6',
         exportedAt: new Date().toISOString(),
         records: savedList,
@@ -1992,7 +2173,7 @@
       const d = new Date();
       const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       a.href = url;
-      a.download = `emlak_kayitlar_yedek_${stamp}.json`;
+      a.download = `beyka_kayitlar_yedek_${stamp}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -2029,21 +2210,22 @@
 
           incoming.forEach(item => {
             if (!item || typeof item !== 'object') return;
+            const normStatus = normalizeTakipDurumu(item.takipDurumu);
             const cleanNo = item.ilanNo !== undefined && item.ilanNo !== null ? String(item.ilanNo).trim() : '';
             if (cleanNo) {
               const existingIdx = savedList.findIndex(existing => String(existing.ilanNo || '').trim() === cleanNo);
               if (existingIdx >= 0) {
-                savedList[existingIdx] = { ...savedList[existingIdx], ...item, ilanNo: cleanNo };
+                savedList[existingIdx] = { ...savedList[existingIdx], ...item, ilanNo: cleanNo, takipDurumu: normStatus };
                 updated++;
               } else {
-                savedList.push({ ...item, ilanNo: cleanNo });
+                savedList.push({ ...item, ilanNo: cleanNo, takipDurumu: normStatus });
                 added++;
               }
             } else {
-              const sig = JSON.stringify(item);
+              const sig = JSON.stringify({ ...item, takipDurumu: normStatus });
               const alreadyExists = savedList.some(existing => JSON.stringify(existing) === sig);
               if (!alreadyExists) {
-                savedList.push(item);
+                savedList.push({ ...item, takipDurumu: normStatus });
                 added++;
               }
             }
@@ -2100,7 +2282,7 @@
       }
       try {
         autoBackupHandle = await window.showSaveFilePicker({
-          suggestedName: 'emlak_kayitlar_canli_yedek.json',
+          suggestedName: 'beyka_kayitlar_canli_yedek.json',
           types: [{ description: 'JSON Yedek Dosyası', accept: { 'application/json': ['.json'] } }]
         });
         btn.textContent = 'Canlı Yedeği Kapat';
@@ -2185,7 +2367,7 @@
         if (!silent) setCloudStatus('Buluta gönderiliyor...');
         const payload = {
           action: 'sync_state',
-          app: 'emlak_asistani',
+          app: 'beyka',
           version: '0.6',
           updatedAt: new Date().toISOString(),
           records: savedList,
@@ -2221,7 +2403,10 @@
         const remoteReminders = Array.isArray(data.reminders) ? data.reminders : null;
 
         if (remoteRecords) {
-          savedList = remoteRecords;
+          savedList = remoteRecords.map(r => ({
+            ...r,
+            takipDurumu: normalizeTakipDurumu(r && r.takipDurumu)
+          }));
           localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
           editingIndex = null;
           updateEditUI();
